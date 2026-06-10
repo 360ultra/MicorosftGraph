@@ -1,0 +1,143 @@
+{% if error %}
+<div class="alert alert-danger mb-0">{{ error }}</div>
+{% else %}
+{% if notice %}
+<div class="alert alert-success py-2 mb-3">{{ notice }}</div>
+{% endif %}
+<div class="row g-3">
+    <div class="col-md-6">
+        <h6 class="mb-3">Campaign Status</h6>
+        <div class="d-flex align-items-center mb-2">
+            <div class="me-2 fw-semibold">Status:</div>
+            <span class="badge bg-{{ status_color }}">{{ status_label }}</span>
+        </div>
+        <div class="small text-muted mb-2">Campaign ID: {{ campaign_id }}</div>
+        <div class="row">
+            <div class="col-6">
+                <div class="p-2 border rounded bg-light">
+                    <div class="text-muted small">Total</div>
+                    <div class="fw-semibold">{{ total }}</div>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="p-2 border rounded bg-light">
+                    <div class="text-muted small">Sent</div>
+                    <div class="fw-semibold">{{ sent }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="row mt-2">
+            <div class="col-6">
+                <div class="p-2 border rounded bg-light">
+                    <div class="text-muted small">Failed</div>
+                    <div class="fw-semibold">{{ failed }}</div>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="p-2 border rounded bg-light">
+                    <div class="text-muted small">Success Rate</div>
+                    <div class="fw-semibold">{{ success_rate }}%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <h6 class="mb-3">Progress</h6>
+        <div class="progress mb-2" style="height: 18px;">
+            <div class="progress-bar" role="progressbar" style="width: {{ progress_percent }}%;">{{ progress_percent }}%</div>
+        </div>
+        <div class="text-muted small">{{ sent }}/{{ total }}</div>
+        <div class="mt-3">
+            <button type="button" class="btn btn-sm btn-outline-primary"
+                    hx-get="{{ url_for('campaign_status_fragment', campaign_id=campaign_id) }}"
+                    hx-target="#campaignContent" hx-swap="innerHTML" hx-indicator="#campaignModalIndicator">
+                <i class="fas fa-rotate"></i> Refresh
+            </button>
+        </div>
+    </div>
+</div>
+<div class="accordion mt-3" id="campaignDetailsAccordion">
+    <div class="accordion-item">
+        <h2 class="accordion-header" id="headingConsole">
+            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseConsole" aria-expanded="true" aria-controls="collapseConsole">
+                Live Console
+            </button>
+        </h2>
+        <div id="collapseConsole" class="accordion-collapse collapse show" aria-labelledby="headingConsole" data-bs-parent="#campaignDetailsAccordion">
+            <div class="accordion-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="text-muted small">Auto-refreshes while open</div>
+                    <button type="button" class="btn btn-sm btn-outline-primary"
+                            hx-get="{{ url_for('campaign_events_fragment', campaign_id=campaign_id) }}"
+                            hx-target="#campaignEvents" hx-swap="innerHTML">
+                        <i class="fas fa-rotate"></i> Refresh
+                    </button>
+                </div>
+                <div id="campaignEvents"
+                     hx-get="{{ url_for('campaign_events_fragment', campaign_id=campaign_id) }}"
+                     hx-trigger="load, every 2s"
+                     hx-swap="innerHTML">
+                </div>
+                <div class="mt-3">
+                    <button type="button" class="btn btn-sm btn-outline-danger"
+                            hx-post="{{ url_for('campaign_remove_failed_recipients', campaign_id=campaign_id) }}"
+                            hx-target="#campaignContent" hx-swap="innerHTML"
+                            hx-confirm="Remove all failed/bounced emails from the email list? This deletes them from the list.">
+                        <i class="fas fa-user-slash"></i> Remove Failed/Bounced From List
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="accordion-item">
+        <h2 class="accordion-header" id="headingControls">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseControls" aria-expanded="false" aria-controls="collapseControls">
+                Live Controls
+            </button>
+        </h2>
+        <div id="collapseControls" class="accordion-collapse collapse" aria-labelledby="headingControls" data-bs-parent="#campaignDetailsAccordion">
+            <div class="accordion-body">
+                <form hx-post="{{ url_for('campaign_live_update', campaign_id=campaign_id) }}"
+                      hx-target="#campaignContent" hx-swap="innerHTML">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small mb-1" for="emails_per_period">Emails / Period</label>
+                            <input type="number" class="form-control form-control-sm" id="emails_per_period" name="emails_per_period" min="1" max="1000" value="{{ emails_per_period_cfg }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small mb-1" for="time_period">Time Period</label>
+                            <select class="form-select form-select-sm" id="time_period" name="time_period">
+                                <option value="second" {% if time_period_cfg == 'second' %}selected{% endif %}>Per Second</option>
+                                <option value="minute" {% if time_period_cfg == 'minute' %}selected{% endif %}>Per Minute</option>
+                                <option value="hour" {% if time_period_cfg == 'hour' %}selected{% endif %}>Per Hour</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small mb-1" for="delay_between_emails">Delay (sec)</label>
+                            <input type="number" class="form-control form-control-sm" id="delay_between_emails" name="delay_between_emails" min="0" step="0.1" value="{{ delay_between_emails_cfg }}">
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <label class="form-label small mb-1" for="smtp_config_ids">Active SMTPs</label>
+                        <select class="form-select form-select-sm" id="smtp_config_ids" name="smtp_config_ids" multiple size="6">
+                            {% for sid, name, username in all_smtp_options %}
+                                {% set sid_str = sid|string %}
+                                <option value="{{ sid_str }}" {% if sid_str in selected_smtp_ids %}selected{% endif %}>
+                                    {{ name or username or sid_str }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div class="text-muted small mt-1">Changes apply live (campaign reloads settings every few seconds).</div>
+                    </div>
+                    <div class="mt-3">
+                        <button type="submit" class="btn btn-sm btn-success">
+                            <i class="fas fa-save"></i> Apply Live Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}

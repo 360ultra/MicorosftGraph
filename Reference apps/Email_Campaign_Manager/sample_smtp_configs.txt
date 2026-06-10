@@ -1,0 +1,41 @@
+# Sample SMTP Configurations for Email Campaign Manager
+# Format: name|host|port|username|password|tls|ssl|daily_limit
+# Copy and paste these examples into the bulk import section
+
+# Gmail Configurations (requires app-specific password)
+Gmail1|smtp.gmail.com|587|your-email1@gmail.com|your-app-password1|true|false|100
+Gmail2|smtp.gmail.com|587|your-email2@gmail.com|your-app-password2|true|false|100
+Gmail3|smtp.gmail.com|587|your-email3@gmail.com|your-app-password3|true|false|100
+
+# Outlook/Hotmail Configurations
+Outlook1|smtp-mail.outlook.com|587|your-email1@outlook.com|your-password1|true|false|150
+Outlook2|smtp-mail.outlook.com|587|your-email2@hotmail.com|your-password2|true|false|150
+
+# Yahoo Mail Configurations
+Yahoo1|smtp.mail.yahoo.com|587|your-email1@yahoo.com|your-password1|true|false|100
+Yahoo2|smtp.mail.yahoo.com|587|your-email2@yahoo.com|your-password2|true|false|100
+
+# Custom SMTP Servers
+Custom1|mail.yourdomain.com|587|noreply@yourdomain.com|your-password|true|false|200
+Custom2|smtp.yourprovider.com|465|support@yourdomain.com|your-password|false|true|250
+
+# SSL Configuration Examples
+Gmail-SSL|smtp.gmail.com|465|your-email@gmail.com|your-app-password|false|true|100
+Outlook-SSL|smtp-mail.outlook.com|465|your-email@outlook.com|your-password|false|true|150
+
+# Bulk sending configurations (high volume)
+Bulk1|smtp.provider1.com|587|bulk1@yourdomain.com|password|true|false|500
+Bulk2|smtp.provider2.com|587|bulk2@yourdomain.com|password|true|false|500
+
+# Conservative configurations (for testing)
+Test1|smtp.test.com|587|test1@yourdomain.com|password|true|false|10
+Test2|smtp.test.com|587|test2@yourdomain.com|password|true|false|10
+
+# Notes:
+# - Replace "your-email", "your-password" with actual credentials
+# - For Gmail: Enable 2FA and use app-specific passwords
+# - TLS=true, SSL=false for port 587
+# - TLS=false, SSL=true for port 465
+# - Daily limits are optional (default: 100)
+# - Speed controls are now set at the campaign level, not SMTP level
+# - Lines starting with # are comments and will be ignored

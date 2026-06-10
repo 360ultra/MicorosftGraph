@@ -1,0 +1,149 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Edit SMTP Configuration - Email Campaign Manager{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="mb-0">
+                    <i class="fas fa-edit"></i> Edit SMTP Configuration
+                </h1>
+                <p class="text-muted mb-0">Modify SMTP server settings</p>
+            </div>
+            <div>
+                <a href="{{ url_for('smtp_configs') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Configurations
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-server"></i> SMTP Configuration Details
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info mb-3">
+                    <i class="fas fa-user"></i> <strong>SMTP Username:</strong> {{ config[4] }}
+                </div>
+                
+                <form action="{{ url_for('update_smtp', smtp_id=config[0]) }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="host" class="form-label">SMTP Host</label>
+                                <input type="text" class="form-control" id="host" name="host" value="{{ config[2] }}" required placeholder="smtp.gmail.com">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="port" class="form-label">Port</label>
+                                <input type="number" class="form-control" id="port" name="port" value="{{ config[3] }}" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="username" class="form-label">Username (Email)</label>
+                                <input type="email" class="form-control" id="username" name="username" value="{{ config[4] }}" required placeholder="your.email@gmail.com">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Password</label>
+                                <input type="password" class="form-control" id="password" name="password" value="{{ config[5] }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="daily_limit" class="form-label">Daily Limit</label>
+                                <input type="number" class="form-control" id="daily_limit" name="daily_limit" value="{{ config[8] or 0 }}" min="0" placeholder="0=unlimited">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="use_tls" name="use_tls" {% if config[6] %}checked{% endif %}>
+                                    <label class="form-check-label" for="use_tls">
+                                        Use TLS
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="use_ssl" name="use_ssl" {% if config[7] %}checked{% endif %}>
+                                    <label class="form-check-label" for="use_ssl">
+                                        Use SSL (Port 465)
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Update Configuration
+                        </button>
+                        <a href="{{ url_for('smtp_configs') }}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle"></i> Configuration Info
+                </h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Username:</strong> {{ config[4] }}</p>
+                <p><strong>Created:</strong> {{ config[9] }}</p>
+                <p><strong>Current Status:</strong> 
+                    {% if config[6] or config[7] %}
+                        <span class="badge bg-success">Secure</span>
+                    {% else %}
+                        <span class="badge bg-warning">Unsecured</span>
+                    {% endif %}
+                </p>
+                
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Warning:</strong> Updating this configuration will affect all campaigns using it.
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-bullhorn"></i> Related Campaigns
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Campaigns using this SMTP configuration will be listed here.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

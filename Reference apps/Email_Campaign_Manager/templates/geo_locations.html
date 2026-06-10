@@ -1,0 +1,141 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Geo Locations - Email Campaign Manager{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-globe"></i> Geo Locations</h2>
+                <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Geo Location Form -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-plus"></i> Add Geo Location
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('add_geo') }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Location Name</label>
+                            <input type="text" class="form-control" id="name" name="name" required placeholder="e.g., North America, Europe, Asia-Pacific">
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="country" class="form-label">Country</label>
+                                    <input type="text" class="form-control" id="country" name="country" placeholder="e.g., United States">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="region" class="form-label">Region</label>
+                                    <input type="text" class="form-control" id="region" name="region" placeholder="e.g., North America">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="city" class="form-label">City</label>
+                                    <input type="text" class="form-control" id="city" name="city" placeholder="e.g., New York">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Add Geo Location
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Geo Locations List -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-list"></i> Geo Locations
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if locations %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Country</th>
+                                        <th>Region</th>
+                                        <th>City</th>
+                                        <th>Created</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for location in locations %}
+                                    <tr>
+                                        <td>{{ location[1] }}</td>
+                                        <td>{{ location[2] or 'N/A' }}</td>
+                                        <td>{{ location[3] or 'N/A' }}</td>
+                                        <td>{{ location[4] or 'N/A' }}</td>
+                                        <td>{{ location[5] }}</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-danger" onclick="deleteGeo({{ location[0] }}, {{ location[1]|tojson }})">
+                                                <i class="fas fa-trash"></i> Delete
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-globe fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No geo locations created yet.</p>
+                            <p class="text-muted">Create your first geo location using the form above.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const CSRF_TOKEN = {{ csrf_token()|tojson }};
+
+function postAction(url) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = url;
+    const csrf = document.createElement('input');
+    csrf.type = 'hidden';
+    csrf.name = 'csrf_token';
+    csrf.value = CSRF_TOKEN;
+    form.appendChild(csrf);
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function deleteGeo(geoId, geoName) {
+    if (confirm(`Are you sure you want to delete geo location "${geoName}"?`)) {
+        postAction(`/delete_geo/${geoId}`);
+    }
+}
+</script>
+{% endblock %}

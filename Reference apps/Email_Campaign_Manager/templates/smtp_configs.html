@@ -1,0 +1,406 @@
+{% extends "base.html" %}
+
+{% block title %}SMTP Configurations - Email Campaign Manager{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-server"></i> SMTP Configurations
+        </h1>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <!-- Single SMTP Configuration -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-plus"></i> Add Single SMTP Configuration
+                </h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('add_smtp') }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="host" class="form-label">SMTP Host</label>
+                                <input type="text" class="form-control" id="host" name="host" required placeholder="smtp.gmail.com">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="port" class="form-label">Port</label>
+                                <input type="number" class="form-control" id="port" name="port" value="587" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="username" class="form-label">Username (Email)</label>
+                                <input type="email" class="form-control" id="username" name="username" required placeholder="your.email@gmail.com">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Password</label>
+                                <input type="password" class="form-control" id="password" name="password" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="daily_limit" class="form-label">Daily Limit</label>
+                                <input type="number" class="form-control" id="daily_limit" name="daily_limit" value="0" min="0" placeholder="0 = unlimited">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="use_tls" name="use_tls" checked>
+                                    <label class="form-check-label" for="use_tls">
+                                        Use TLS
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="use_ssl" name="use_ssl">
+                                    <label class="form-check-label" for="use_ssl">
+                                        Use SSL (Port 465)
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Configuration
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Bulk SMTP Configuration -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-upload"></i> Add Bulk SMTP Configurations
+                </h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('add_bulk_smtp') }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label for="bulk_configs" class="form-label">SMTP Configurations (one per line)</label>
+                        <textarea class="form-control" id="bulk_configs" name="bulk_configs" rows="10" 
+                                  placeholder="Format: host|port|username|password|tls|ssl&#10;&#10;Example:&#10;smtp.gmail.com|587|user1@gmail.com|password1|true|false&#10;smtp-mail.outlook.com|587|user2@outlook.com|password2|true|false&#10;# This is a comment line"></textarea>
+                        <div class="form-text">
+                            <strong>Format:</strong> host|port|username|password|tls|ssl<br>
+                            <strong>Comments:</strong> Lines starting with # will be ignored<br>
+                            <strong>Example:</strong> smtp.gmail.com|587|your.email@gmail.com|password123|true|false|100
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-upload"></i> Add Bulk Configurations
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle"></i> SMTP Settings Guide
+                </h5>
+            </div>
+            <div class="card-body">
+                <h6>Common SMTP Settings:</h6>
+                <ul class="list-unstyled">
+                    <li><strong>Gmail:</strong><br>
+                        Host: smtp.gmail.com<br>
+                        Port: 587 (TLS) or 465 (SSL)
+                    </li>
+                    <li><strong>Outlook/Hotmail:</strong><br>
+                        Host: smtp-mail.outlook.com<br>
+                        Port: 587 (TLS)
+                    </li>
+                    <li><strong>Yahoo:</strong><br>
+                        Host: smtp.mail.yahoo.com<br>
+                        Port: 587 (TLS)
+                    </li>
+                </ul>
+                
+                <div class="alert alert-warning mt-3">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Security Note:</strong> Use app-specific passwords for Gmail and enable 2FA.
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle"></i> Bulk Import Format
+                </h5>
+            </div>
+            <div class="card-body">
+                <h6>Format:</h6>
+                <pre class="bg-light p-3">host|port|username|password|tls|ssl|daily_limit</pre>
+                
+                <h6>Examples:</h6>
+                <pre class="bg-light p-3">smtp.gmail.com|587|user1@gmail.com|password1|true|false
+smtp-mail.outlook.com|587|user2@outlook.com|password2|true|false
+smtp.mail.yahoo.com|587|user3@yahoo.com|password3|true|false</pre>
+                
+                <p class="text-muted mt-3">
+                    <i class="fas fa-check-circle text-success"></i> Each line = one SMTP configuration<br>
+                    <i class="fas fa-check-circle text-success"></i> Use | (pipe) as separator<br>
+                    <i class="fas fa-check-circle text-success"></i> Lines starting with # are comments<br>
+                    <i class="fas fa-check-circle text-success"></i> TLS/SSL: true/false, 1/0, yes/no<br>
+                    
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-server"></i> Existing SMTP Configurations
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if configs %}
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <button class="btn btn-outline-secondary btn-sm" onclick="selectAllSMTP()">
+                                <i class="fas fa-check-square"></i> Select All
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" onclick="deselectAllSMTP()">
+                                <i class="fas fa-square"></i> Deselect All
+                            </button>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <button class="btn btn-danger btn-sm" onclick="deleteSelectedSMTP()" id="deleteSelectedBtn" disabled>
+                                <i class="fas fa-trash"></i> Delete Selected (<span id="selectedCount">0</span>)
+                            </button>
+                            <button class="btn btn-danger btn-sm ms-2" onclick="deleteAllSMTP()" id="deleteAllBtn">
+                                <i class="fas fa-trash-alt"></i> Delete All SMTPs
+                            </button>
+                            <button class="btn btn-danger btn-sm ms-2" onclick="forceDeleteAllSMTP()" id="forceDeleteAllBtn">
+                                <i class="fas fa-bomb"></i> Force Delete All (Even if Used)
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()">
+                                    </th>
+                                    <th>Username</th>
+                                    <th>Host</th>
+                                    <th>Port</th>
+                                    <th>Security</th>
+                                    <th>Daily</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for config in configs %}
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" class="smtp-checkbox" value="{{ config[0] }}" onchange="updateSelectedCount()">
+                                    </td>
+                                    <td>{{ config[4] }}</td>
+                                    <td>{{ config[2] }}</td>
+                                    <td>{{ config[3] }}</td>
+                                    <td>
+                                        {% if config[7] %}
+                                            <span class="badge bg-success">SSL</span>
+                                        {% elif config[6] %}
+                                            <span class="badge bg-info">TLS</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">None</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ config[8] or 0 }}</td>
+                                    <td>{{ config[9] }}</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" onclick="testSMTP({{ config[0] }})">
+                                            <i class="fas fa-play"></i> Test
+                                        </button>
+                                        <a href="{{ url_for('edit_smtp', smtp_id=config[0]) }}" class="btn btn-sm btn-outline-warning">
+                                            <i class="fas fa-edit"></i> Edit
+                                        </a>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteSMTP({{ config[0] }}, {{ config[4]|tojson }})">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-server fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No SMTP configurations added yet.</p>
+                        <p class="text-muted">Add your first SMTP configuration using the form above.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CSRF_TOKEN = {{ csrf_token()|tojson }};
+
+function postAction(url, fields) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = url;
+    const csrf = document.createElement('input');
+    csrf.type = 'hidden';
+    csrf.name = 'csrf_token';
+    csrf.value = CSRF_TOKEN;
+    form.appendChild(csrf);
+    if (fields) {
+        Object.keys(fields).forEach(key => {
+            const val = fields[key];
+            if (Array.isArray(val)) {
+                val.forEach(v => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = key;
+                    input.value = String(v);
+                    form.appendChild(input);
+                });
+            } else {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = String(val);
+                form.appendChild(input);
+            }
+        });
+    }
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function testSMTP(configId) {
+    // This would typically make an AJAX call to test the SMTP configuration
+    alert('SMTP test functionality will be implemented here');
+}
+
+function deleteSMTP(configId, configName) {
+    if (confirm(`Are you sure you want to delete SMTP configuration "${configName}"?`)) {
+        postAction(`/delete_smtp/${configId}`);
+    }
+}
+
+// Multi-select functionality
+function updateSelectedCount() {
+    const checkboxes = document.querySelectorAll('.smtp-checkbox:checked');
+    const count = checkboxes.length;
+    const deleteBtn = document.getElementById('deleteSelectedBtn');
+    const selectedCount = document.getElementById('selectedCount');
+    
+    selectedCount.textContent = count;
+    deleteBtn.disabled = count === 0;
+    
+    // Update select all checkbox state
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    const allCheckboxes = document.querySelectorAll('.smtp-checkbox');
+    
+    if (count === 0) {
+        selectAllCheckbox.indeterminate = false;
+        selectAllCheckbox.checked = false;
+    } else if (count === allCheckboxes.length) {
+        selectAllCheckbox.indeterminate = false;
+        selectAllCheckbox.checked = true;
+    } else {
+        selectAllCheckbox.indeterminate = true;
+    }
+}
+
+function toggleSelectAll() {
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    const checkboxes = document.querySelectorAll('.smtp-checkbox');
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAllCheckbox.checked;
+    });
+    
+    updateSelectedCount();
+}
+
+function selectAllSMTP() {
+    const checkboxes = document.querySelectorAll('.smtp-checkbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = true;
+    });
+    updateSelectedCount();
+}
+
+function deselectAllSMTP() {
+    const checkboxes = document.querySelectorAll('.smtp-checkbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    updateSelectedCount();
+}
+
+function deleteSelectedSMTP() {
+    const checkboxes = document.querySelectorAll('.smtp-checkbox:checked');
+    const selectedIds = Array.from(checkboxes).map(cb => cb.value);
+    
+    if (selectedIds.length === 0) {
+        alert('Please select at least one SMTP configuration to delete.');
+        return;
+    }
+    
+    if (confirm(`Are you sure you want to delete ${selectedIds.length} SMTP configuration(s)? This action cannot be undone.`)) {
+        postAction('/delete_multiple_smtp', { smtp_ids: selectedIds });
+    }
+}
+
+function deleteAllSMTP() {
+    if (confirm('⚠️ WARNING: This will delete ALL SMTP configurations!\n\nThis action cannot be undone. Are you absolutely sure?')) {
+        if (confirm('🚨 FINAL CONFIRMATION 🚨\n\nYou are about to delete ALL SMTP configurations.\n\nThis will break any running campaigns that use these SMTPs.\n\nAre you 100% certain you want to proceed?')) {
+            postAction('/delete_all_smtp');
+        }
+    }
+}
+
+function forceDeleteAllSMTP() {
+    if (confirm('💥 FORCE DELETE WARNING 💥\n\nThis will delete ALL SMTP configurations even if they are used by campaigns!\n\nCampaigns will be kept but will need new SMTP configs to be added.\n\nThis action cannot be undone. Are you absolutely sure?')) {
+        if (confirm('🚨 FINAL FORCE DELETE CONFIRMATION 🚨\n\nYou are about to FORCE DELETE ALL SMTP configurations.\n\n✅ Campaigns will be preserved\n❌ All SMTP configs will be deleted\n❌ Campaign-SMTP associations will be cleared\n\nYou will need to add new SMTP configs and update your campaigns.\n\nAre you 100% certain you want to proceed?')) {
+            postAction('/force_delete_all_smtp');
+        }
+    }
+}
+</script>
+{% endblock %}

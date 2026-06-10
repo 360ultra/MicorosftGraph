@@ -1,0 +1,1059 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Campaign - Email Campaign Manager{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="mb-0">
+                    <i class="fas fa-edit"></i> Edit Campaign
+                </h1>
+                <p class="text-muted mb-0">Modify campaign settings and content</p>
+            </div>
+            <div>
+                <a href="{{ url_for('campaigns') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Campaigns
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-edit"></i> Edit Campaign: {{ campaign[1] }}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('update_campaign', campaign_id=campaign[0]) }}" method="post" novalidate>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" id="campaign_id" value="{{ campaign[0] }}">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Campaign Name</label>
+                        <input type="text" class="form-control" id="name" name="name" value="{{ campaign[1] }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="subject" class="form-label">Email Subject</label>
+                        <input type="text" class="form-control" id="subject" name="subject" value="{{ campaign[2] }}" required>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="email_list_id" class="form-label">Email List</label>
+                                <select class="form-select" id="email_list_id" name="email_list_id" required onchange="updateEmailCount()">
+                                    <option value="">Select Email List</option>
+                                    {% for email_list in email_lists %}
+                                    <option value="{{ email_list[0] }}" data-count="{{ email_list[3] }}" 
+                                            {% if email_list[0] == campaign[4] %}selected{% endif %}>
+                                        {{ email_list[1] }} ({{ email_list[3] }} emails)
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Email Selection</label>
+                                <div class="row">
+                                    <div class="col-4">
+                                        <label for="start_position" class="form-label small">Start Position</label>
+                                        <input type="number" class="form-control" id="start_position" name="start_position" 
+                                               min="1" placeholder="From" value="{{ campaign[19] or '' }}">
+                                    </div>
+                                    <div class="col-4">
+                                        <label for="end_position" class="form-label small">End Position</label>
+                                        <input type="number" class="form-control" id="end_position" name="end_position" 
+                                               min="1" placeholder="To" value="{{ campaign[20] or '' }}">
+                                    </div>
+                                    <div class="col-4">
+                                        <label for="max_emails_to_send" class="form-label small">Max Emails</label>
+                                        <input type="number" class="form-control" id="max_emails_to_send" name="max_emails_to_send" 
+                                               min="1" placeholder="Limit" value="{{ campaign[18] or '' }}">
+                                    </div>
+                                </div>
+                                <div class="form-text" id="email-count-info">Select an email list first. Use Start/End for range (e.g., 2000-5000) or Max Emails for limit (e.g., first 5000)</div>
+                                <div class="small mt-2">
+                                    <span class="badge bg-info text-dark">
+                                        Planned selection: <span id="plannedSelectionCount">0</span>
+                                    </span>
+                                    <span class="text-muted ms-2">of <span id="listTotalCount">0</span> in list</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">SMTP Configurations</label>
+                        
+                        <!-- Search Box -->
+                        <div class="mb-2">
+                            <input type="text" id="smtpSearch" class="form-control form-control-sm" placeholder="Search SMTP configurations..." onkeyup="filterSmtpOptions()">
+                        </div>
+                        
+                        <!-- Dual List Box Container -->
+                        <div class="smtp-selection-container">
+                            <div class="row">
+                                <div class="col-md-5">
+                                    <label class="form-label small">Available SMTP Configurations</label>
+                                    <select id="availableSmtp" class="form-select" size="8" style="resize: both; min-height: 200px; max-height: 400px; overflow: auto;">
+                                        {% for smtp_config in smtp_configs %}
+                                            {% if smtp_config[0]|string not in (campaign[5] or '').split(',') %}
+                                                <option value="{{ smtp_config[0] }}">{{ smtp_config[1] }}</option>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </select>
+                                    <div class="small text-muted mt-1">
+                                        <span id="availableCount">{{ smtp_configs|length - (campaign[5] or '').split(',')|length if campaign[5] else smtp_configs|length }}</span> available
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-2 d-flex flex-column justify-content-center align-items-center">
+                                    <button type="button" class="btn btn-sm btn-outline-primary mb-1" onclick="window.addSelectedSmtp()" title="Add Selected">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary mb-1" onclick="window.addAllSmtp()" title="Add All">
+                                        <i class="fas fa-angle-double-right"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary mb-1" onclick="window.removeSelectedSmtp()" title="Remove Selected">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary mb-1" onclick="window.removeAllSmtp()" title="Remove All">
+                                        <i class="fas fa-angle-double-left"></i>
+                                    </button>
+                                </div>
+                                
+                                <div class="col-md-5">
+                                    <label class="form-label small">Selected SMTP Configurations</label>
+                                    <select id="selectedSmtp" name="smtp_config_ids" class="form-select" size="8" style="resize: both; min-height: 200px; max-height: 400px; overflow: auto;" multiple>
+                            {% for smtp_config in smtp_configs %}
+                                            {% if smtp_config[0]|string in (campaign[5] or '').split(',') %}
+                                                <option value="{{ smtp_config[0] }}">{{ smtp_config[1] }}</option>
+                                            {% endif %}
+                            {% endfor %}
+                        </select>
+                                    <div class="small text-muted mt-1">
+                                        <span id="selectedCount">{{ (campaign[5] or '').split(',')|length if campaign[5] else 0 }}</span> selected
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Resize Controls -->
+                            <div class="resize-controls mt-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.resetSmtpListSize()">
+                                    <i class="fas fa-arrows-alt"></i> Reset Size
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.toggleSmtpListSize()">
+                                    <i class="fas fa-expand-arrows-alt"></i> Toggle Size
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="form-text">Select SMTP configurations to use for this campaign. You can resize the lists and use search to find specific configurations.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="content" class="form-label">Email Content (HTML supported)</label>
+                        <div class="row g-3">
+                            <div class="col-lg-6">
+                                <textarea class="form-control" id="content" name="content" rows="14" required placeholder="Enter your email content here. Use custom tags like {username}, {date}, {random_number}, etc.">{{ campaign[3] }}</textarea>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="card border-secondary h-100">
+                                    <div class="card-header py-2">
+                                        <span class="small fw-bold"><i class="fas fa-code"></i> Live HTML Preview</span>
+                                    </div>
+                                    <div class="card-body p-0">
+                                        <iframe id="contentLivePreview" title="Live HTML Preview" sandbox="allow-same-origin" style="width: 100%; min-height: 338px; border: 0;"></iframe>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-text">
+                            <strong>Custom Tags Available:</strong> Use these tags in your content and they will be replaced with dynamic values for each recipient.
+                            <button type="button" class="btn btn-sm btn-outline-info ms-2" data-bs-toggle="collapse" data-bs-target="#tagsReference" aria-expanded="false">
+                                <i class="fas fa-tags"></i> View All Tags
+                            </button>
+                        </div>
+                        
+                        <!-- Custom From Name -->
+                        <div class="mt-3">
+                            <label for="custom_from_name" class="form-label">Custom From Name (Optional)</label>
+                            <input type="text" class="form-control" id="custom_from_name" name="custom_from_name" 
+                                   placeholder="Sender Name (e.g., John Doe, My Company)" value="{{ campaign[21] or '' }}">
+                            <div class="form-text">Leave empty to use default "Email Campaign". Email address will use SMTP account default.</div>
+                        </div>
+                        <div class="mt-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="toggle_custom_from_address" {% if campaign[22] %}checked{% endif %}>
+                                <label class="form-check-label" for="toggle_custom_from_address">Use custom From address</label>
+                            </div>
+                            <input type="email" class="form-control mt-2" id="custom_from_address" name="custom_from_address" placeholder="sender@yourdomain.com" value="{{ campaign[22] or '' }}" {% if not campaign[22] %}disabled{% endif %}>
+                            <div class="form-text">Leave off to use the SMTP username as the From address. Using a different domain may affect deliverability (SPF/DMARC).</div>
+                        </div>
+                        <div class="mt-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="toggle_custom_return_path" {% if campaign[23] %}checked{% endif %}>
+                                <label class="form-check-label" for="toggle_custom_return_path">Use custom Return-Path (bounce) address</label>
+                            </div>
+                            <input type="email" class="form-control mt-2" id="custom_return_path" name="custom_return_path" placeholder="bounces@yourdomain.com" value="{{ campaign[23] or '' }}" {% if not campaign[23] %}disabled{% endif %}>
+                            <div class="form-text">Return-Path controls bounces/envelope sender. If unset, it will use the From/SMTP address.</div>
+                        </div>
+                        <!-- Tags Reference Collapse -->
+                        <div class="collapse mt-3" id="tagsReference">
+                            <div class="card card-body bg-light">
+                                <h6><i class="fas fa-tags"></i> Available Custom Tags</h6>
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <h6 class="text-primary">ðŸ“§ Email & User Tags</h6>
+                                        <ul class="list-unstyled small">
+                                            <li><code>{email}</code> - Full email address</li>
+                                            <li><code>{username}</code> - Username part</li>
+                                            <li><code>{domain}</code> - Domain part</li>
+                                            <li><code>{isp}</code> - ISP domain</li>
+                                            <li><code>{username@isp}</code> - Username@isp.tld</li>
+                                        </ul>
+                                        
+                                        <h6 class="text-primary">ðŸŒ Geo & ISP Tags</h6>
+                                        <ul class="list-unstyled small">
+                                            <li><code>{geo}</code> - Geographic location</li>
+                                            <li><code>{geo_name}</code> - Geo location name</li>
+                                            <li><code>{isp_name}</code> - ISP provider name</li>
+                                            <li><code>{isp_provider}</code> - ISP provider name</li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div class="col-md-4">
+                                        <h6 class="text-success">ðŸ“… Date & Time Tags</h6>
+                                        <ul class="list-unstyled small">
+                                            <li><code>{date}</code> - YYYY-MM-DD</li>
+                                            <li><code>{date_dd_mm_yyyy}</code> - DD-MM-YYYY</li>
+                                            <li><code>{date_mm_dd_yyyy}</code> - MM-DD-YYYY</li>
+                                            <li><code>{time}</code> - HH:MM:SS</li>
+                                            <li><code>{time_12h}</code> - 12-hour format</li>
+                                            <li><code>{datetime}</code> - Full date & time</li>
+                                            <li><code>{year}</code>, <code>{month}</code>, <code>{day}</code></li>
+                                            <li><code>{hour}</code>, <code>{minute}</code>, <code>{second}</code></li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div class="col-md-4">
+                                        <h6 class="text-warning">ðŸŽ² Random Tags</h6>
+                                        <ul class="list-unstyled small">
+                                            <li><code>{random_number}</code> - Random number</li>
+                                            <li><code>{random_number_1_100}</code> - 1-100</li>
+                                            <li><code>{random_letter}</code> - Random letter</li>
+                                            <li><code>{random_string_5}</code> - 5 char string</li>
+                                            <li><code>{random_string_10}</code> - 10 char string</li>
+                                            <li><code>{random_hex_8}</code> - 8 char hex</li>
+                                            <li><code>{random_alphanumeric_10}</code> - Alphanumeric</li>
+                                            <li><code>{fixed_random_number}</code> - Same per email</li>
+                                        </ul>
+                                        
+                                        <h6 class="text-info">âš¡ Advanced</h6>
+                                        <ul class="list-unstyled small">
+                                            <li><code>{random_number_X_Y}</code> - Custom range</li>
+                                            <li><code>{random_string_X}</code> - Custom length</li>
+                                            <li><code>{random_hex_X}</code> - Custom hex length</li>
+                                            <li><code>{random_spaces_1_5}</code> - Random spaces</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-3">
+                                    <h6 class="text-secondary">ðŸ’¡ Example Usage:</h6>
+                                    <div class="bg-dark text-light p-2 rounded small">
+                                        <div>Subject: "Hello {username}, Special Offer for {date}"</div>
+                                        <div>Content: "Dear {username} from {geo},</div>
+                                        <div>Your unique code: {random_string_8}</div>
+                                        <div>Valid until: {date_dd_mm_yyyy}</div>
+                                        <div>ISP: {isp_name}"</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    
+
+                    <h6 class="mt-4 mb-3"><i class="fas fa-tachometer-alt"></i> Sending Speed & Rotation</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="emails_per_period" class="form-label">Emails Per Period</label>
+                                <input type="number" class="form-control" id="emails_per_period" name="emails_per_period" 
+                                       value="{{ campaign[6] }}" min="1" max="1000">
+                                <div class="form-text">Number of emails to send per time period</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="time_period" class="form-label">Time Period</label>
+                                <select class="form-select" id="time_period" name="time_period">
+                                    <option value="second" {% if campaign[7] == 'second' %}selected{% endif %}>Per Second</option>
+                                    <option value="minute" {% if campaign[7] == 'minute' %}selected{% endif %}>Per Minute</option>
+                                    <option value="hour" {% if campaign[7] == 'hour' %}selected{% endif %}>Per Hour</option>
+                                </select>
+                                <div class="form-text">Time period for email limits</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Send Rate &amp; ETA</label>
+                                <div class="alert alert-info p-2 small" id="sendRateSummary">
+                                    <div><strong>Per period:</strong> <span id="perPeriodCount">0</span> emails</div>
+                                    <div><strong>Estimated total time:</strong> <span id="etaText">Select list and SMTPs</span></div>
+                                </div>
+                                <div class="form-text">Auto-calculated from emails per period, selected SMTPs, and email selection.</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="delay_between_emails" class="form-label">Delay Between Emails (seconds)</label>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                <input type="number" class="form-control" id="delay_between_emails" name="delay_between_emails" 
+                                               value="{{ campaign[9] }}" min="0.1" max="60" step="0.1" placeholder="Fixed delay">
+                                        <div class="form-text">Fixed delay (seconds)</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="use_random_delay" name="use_random_delay" 
+                                                   {% if campaign[10] %}checked{% endif %}>
+                                            <label class="form-check-label" for="use_random_delay">Use Random Delay</label>
+                                        </div>
+                                        <div class="row mt-2" id="random_delay_range" style="display: {% if campaign[10] %}block{% else %}none{% endif %};">
+                                            <div class="col-6">
+                                                <input type="number" class="form-control" id="delay_min" name="delay_min" 
+                                                       value="{{ campaign[11] }}" min="0.1" max="30" step="0.1" placeholder="Min">
+                                                <small class="form-text">Min (seconds)</small>
+                                            </div>
+                                            <div class="col-6">
+                                                <input type="number" class="form-control" id="delay_max" name="delay_max" 
+                                                       value="{{ campaign[12] }}" min="0.1" max="60" step="0.1" placeholder="Max">
+                                                <small class="form-text">Max (seconds)</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-text">Delay in seconds between each email. Random delay will vary between min and max values.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h6 class="mt-4 mb-3"><i class="fas fa-flask"></i> Test Monitor (Optional)</h6>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="test_monitor_enabled" name="test_monitor_enabled" 
+                               {% if campaign[13] %}checked{% endif %}>
+                        <label class="form-check-label" for="test_monitor_enabled">
+                            Send periodic test emails while campaign is running
+                        </label>
+                    </div>
+
+                    <div id="test_monitor_settings" style="display: {% if campaign[13] %}block{% else %}none{% endif %};">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="test_monitor_period_seconds" class="form-label">Test Interval (seconds)</label>
+                                    <input type="number" class="form-control" id="test_monitor_period_seconds" name="test_monitor_period_seconds" 
+                                           value="{{ campaign[14] or 3600 }}" min="60">
+                                    <div class="form-text">How often to send a test email (e.g., 3600 for every hour)</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="test_monitor_mode" class="form-label">Test SMTP Mode</label>
+                                    <select class="form-select" id="test_monitor_mode" name="test_monitor_mode">
+                                        <option value="single" {% if campaign[16] == 'single' %}selected{% endif %}>Single SMTP (first selected)</option>
+                                        <option value="all" {% if campaign[16] == 'all' %}selected{% endif %}>All SMTPs (round-robin)</option>
+                                    </select>
+                                    <div class="form-text">Choose whether to test from a single SMTP or rotate through all selected SMTPs</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="test_monitor_recipients" class="form-label">Test Recipient Email(s)</label>
+                            <textarea class="form-control" id="test_monitor_recipients" name="test_monitor_recipients" rows="2" 
+                                      placeholder="Enter one or more email addresses, separated by commas or newlines">{{ campaign[15] or '' }}</textarea>
+                            <div class="form-text">Emails to send periodic tests to.</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="test_emails" class="form-label">Test Email Addresses (Optional)</label>
+                        <textarea class="form-control" id="test_emails" name="test_emails" rows="2" 
+                                  placeholder="Enter test email addresses (comma or newline separated):&#10;test1@example.com&#10;test2@example.com&#10;your-email@gmail.com"></textarea>
+                        <div class="form-text">Enter test emails to send a test before updating the campaign. Leave empty to skip testing.</div>
+                    </div>
+
+                    <!-- Test Results Log Area -->
+                    <div class="mb-3" id="testResultsArea" style="display: none;">
+                        <label class="form-label text-info fw-bold">
+                            <i class="fas fa-clipboard-list"></i> Test Results
+                        </label>
+                        <div class="card border-info shadow-sm">
+                            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                                <span><i class="fas fa-chart-line"></i> Email Test Results</span>
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-light" onclick="stopCurrentTest()" title="Stop Tests" data-bs-toggle="tooltip" aria-label="Stop Tests">
+                                        <i class="fas fa-stop"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-light" onclick="clearTestResults()" title="Clear Results" data-bs-toggle="tooltip" aria-label="Clear Results">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body bg-light" style="max-height: 350px; overflow-y: auto;">
+                                <pre id="testConsole" class="bg-dark text-light p-2 rounded small mb-2" style="white-space: pre-wrap;"></pre>
+                                <div id="testResultsContent">
+                                    <!-- Test results will be populated here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-warning">
+                            <i class="fas fa-save"></i> Update Campaign
+                        </button>
+                        {% if campaign[24] == 'paused' %}
+                            <button type="button" class="btn btn-success" onclick="resumeCampaignPost({{ campaign[0] }})">
+                                <i class="fas fa-play"></i> Resume Campaign
+                            </button>
+                        {% elif campaign[24] == 'stopped' %}
+                            <button type="button" class="btn btn-success" onclick="startCampaignPost({{ campaign[0] }})">
+                                <i class="fas fa-play"></i> Start Campaign
+                            </button>
+                        {% endif %}
+                        <button type="button" class="btn btn-outline-info" onclick="previewTags()">
+                            <i class="fas fa-eye"></i> Preview Tags
+                        </button>
+                        <button type="button" class="btn btn-outline-warning" onclick="testDraft()">
+                            <i class="fas fa-flask"></i> Test Draft
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.smtp-selection-container {
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    padding: 1rem;
+    background-color: #f8f9fa;
+}
+
+.resize-controls {
+    border-top: 1px solid #dee2e6;
+    padding-top: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.smtp-selection-container .form-select {
+    border: 1px solid #ced4da;
+}
+
+.smtp-selection-container .form-select:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+</style>
+
+<script>
+const bs = window.bootstrap;
+const CSRF_TOKEN = {{ csrf_token()|tojson }};
+document.addEventListener('DOMContentLoaded', function() {
+    const tFrom = document.getElementById('toggle_custom_from_address');
+    const inFrom = document.getElementById('custom_from_address');
+    const tRp = document.getElementById('toggle_custom_return_path');
+    const inRp = document.getElementById('custom_return_path');
+    function syncToggle(t, input) {
+        if (!t || !input) return;
+        input.disabled = !t.checked;
+        if (!t.checked) input.value = '';
+    }
+    if (tFrom && inFrom) {
+        tFrom.addEventListener('change', () => syncToggle(tFrom, inFrom));
+        syncToggle(tFrom, inFrom);
+    }
+    if (tRp && inRp) {
+        tRp.addEventListener('change', () => syncToggle(tRp, inRp));
+        syncToggle(tRp, inRp);
+    }
+});
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function postAction(url, fields) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = url;
+    const csrf = document.createElement('input');
+    csrf.type = 'hidden';
+    csrf.name = 'csrf_token';
+    csrf.value = CSRF_TOKEN;
+    form.appendChild(csrf);
+    if (fields) {
+        Object.keys(fields).forEach(key => {
+            const val = fields[key];
+            const values = Array.isArray(val) ? val : [val];
+            values.forEach(v => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = String(v);
+                form.appendChild(input);
+            });
+        });
+    }
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function startCampaignPost(campaignId) {
+    if (confirm('Are you sure you want to start this campaign?')) {
+        postAction(`/start_campaign/${campaignId}`);
+    }
+}
+
+function resumeCampaignPost(campaignId) {
+    if (confirm('Are you sure you want to resume this campaign?')) {
+        postAction(`/resume_campaign/${campaignId}`);
+    }
+}
+// Dual List Box Functions for SMTP Selection
+function updateSmtpCounts() {
+    const availableSelect = document.getElementById('availableSmtp');
+    const selectedSelect = document.getElementById('selectedSmtp');
+    const availableCount = document.getElementById('availableCount');
+    const selectedCount = document.getElementById('selectedCount');
+    
+    if (availableCount) availableCount.textContent = availableSelect.options.length;
+    if (selectedCount) selectedCount.textContent = selectedSelect.options.length;
+    if (typeof updateSendRateSummary === 'function') updateSendRateSummary();
+}
+
+function filterSmtpOptions() {
+    const searchTerm = document.getElementById('smtpSearch').value.toLowerCase();
+    const availableSelect = document.getElementById('availableSmtp');
+    
+    for (let i = 0; i < availableSelect.options.length; i++) {
+        const option = availableSelect.options[i];
+        const text = option.text.toLowerCase();
+        option.style.display = text.includes(searchTerm) ? '' : 'none';
+    }
+}
+
+window.addSelectedSmtp = function() {
+    const availableSelect = document.getElementById('availableSmtp');
+    const selectedSelect = document.getElementById('selectedSmtp');
+    
+    for (let i = availableSelect.options.length - 1; i >= 0; i--) {
+        if (availableSelect.options[i].selected) {
+            const option = availableSelect.options[i];
+            selectedSelect.appendChild(option);
+        }
+    }
+    updateSmtpCounts();
+};
+
+window.addAllSmtp = function() {
+    const availableSelect = document.getElementById('availableSmtp');
+    const selectedSelect = document.getElementById('selectedSmtp');
+    
+    while (availableSelect.options.length > 0) {
+        selectedSelect.appendChild(availableSelect.options[0]);
+    }
+    updateSmtpCounts();
+};
+
+window.removeSelectedSmtp = function() {
+    const availableSelect = document.getElementById('availableSmtp');
+    const selectedSelect = document.getElementById('selectedSmtp');
+    
+    for (let i = selectedSelect.options.length - 1; i >= 0; i--) {
+        if (selectedSelect.options[i].selected) {
+            const option = selectedSelect.options[i];
+            availableSelect.appendChild(option);
+        }
+    }
+    updateSmtpCounts();
+};
+
+window.removeAllSmtp = function() {
+    const availableSelect = document.getElementById('availableSmtp');
+    const selectedSelect = document.getElementById('selectedSmtp');
+    
+    while (selectedSelect.options.length > 0) {
+        availableSelect.appendChild(selectedSelect.options[0]);
+    }
+    updateSmtpCounts();
+};
+
+window.resetSmtpListSize = function() {
+    const availableSelect = document.getElementById('availableSmtp');
+    const selectedSelect = document.getElementById('selectedSmtp');
+    
+    availableSelect.style.height = '200px';
+    selectedSelect.style.height = '200px';
+};
+
+window.toggleSmtpListSize = function() {
+    const availableSelect = document.getElementById('availableSmtp');
+    const selectedSelect = document.getElementById('selectedSmtp');
+    
+    if (availableSelect.style.height === '400px') {
+        availableSelect.style.height = '200px';
+        selectedSelect.style.height = '200px';
+    } else {
+        availableSelect.style.height = '400px';
+        selectedSelect.style.height = '400px';
+    }
+};
+
+// Initialize counts on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateSmtpCounts();
+    const form = document.querySelector('form[action*="update_campaign"]');
+    if (form) {
+        form.addEventListener('submit', function() {
+            const selected = document.getElementById('selectedSmtp');
+            if (selected) {
+                for (const opt of selected.options) { opt.selected = true; }
+            }
+        });
+    }
+    
+    // Random delay toggle
+    const useRandomDelay = document.getElementById('use_random_delay');
+    const randomDelayRange = document.getElementById('random_delay_range');
+    const delayBetweenEmails = document.getElementById('delay_between_emails');
+    
+    if (useRandomDelay) {
+        useRandomDelay.addEventListener('change', function() {
+            if (this.checked) {
+                randomDelayRange.style.display = 'block';
+                delayBetweenEmails.disabled = true;
+                delayBetweenEmails.placeholder = 'Disabled (using random)';
+            } else {
+                randomDelayRange.style.display = 'none';
+                delayBetweenEmails.disabled = false;
+                delayBetweenEmails.placeholder = 'Fixed delay';
+            }
+        });
+    }
+});
+
+// Update email count when list is selected
+window.updateEmailCount = function() {
+    const select = document.getElementById('email_list_id');
+    const info = document.getElementById('email-count-info');
+    const maxInput = document.getElementById('max_emails_to_send');
+    const startInput = document.getElementById('start_position');
+    const endInput = document.getElementById('end_position');
+    
+    if (select.value) {
+        const selectedOption = select.selectedOptions[0];
+        const count = parseInt(selectedOption.getAttribute('data-count'));
+        info.textContent = `Total emails in list: ${count}. Use Start/End for range (e.g., 2000-5000) or Max Emails for limit (e.g., first 5000)`;
+        maxInput.max = count;
+        startInput.max = count;
+        endInput.max = count;
+        
+        // Set placeholder examples
+        startInput.placeholder = `1 to ${count}`;
+        endInput.placeholder = `1 to ${count}`;
+        maxInput.placeholder = `1 to ${count}`;
+        if (typeof updateSendRateSummary === 'function') updateSendRateSummary();
+    } else {
+        info.textContent = 'Select an email list first';
+        maxInput.max = '';
+        startInput.max = '';
+        endInput.max = '';
+        startInput.placeholder = 'From';
+        endInput.placeholder = 'To';
+        maxInput.placeholder = 'Limit';
+        if (typeof updateSendRateSummary === 'function') updateSendRateSummary();
+    }
+};
+
+// Preview tags functionality
+window.previewTags = function() {
+    const content = document.getElementById('content').value;
+    const subject = document.getElementById('subject').value;
+    
+    if (!content && !subject) {
+        alert('Please enter some content to preview tags.');
+        return;
+    }
+    
+    // Create a sample preview
+    const sampleEmail = 'john.doe@gmail.com';
+    const previewContent = content.replace(/\{[^}]+\}/g, function(tag) {
+        return replaceTagPreview(tag, sampleEmail);
+    });
+    const previewSubject = subject.replace(/\{[^}]+\}/g, function(tag) {
+        return replaceTagPreview(tag, sampleEmail);
+    });
+    
+    // Show preview modal
+    const modalHtml = `
+        <div class="modal fade" id="previewModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Tag Preview</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <h6>Subject Preview:</h6>
+                            <div class="alert alert-info">${previewSubject ? escapeHtml(previewSubject) : '<em>No subject</em>'}</div>
+                        </div>
+                        <div class="mb-3">
+                            <h6>Content Preview:</h6>
+                            <div class="alert alert-light border" style="white-space: pre-wrap;">${previewContent ? escapeHtml(previewContent) : '<em>No content</em>'}</div>
+                        </div>
+                        <div class="text-muted small">
+                            <i class="fas fa-info-circle"></i> This preview uses sample email "john.doe@gmail.com" for demonstration.
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal if any
+    const existingModal = document.getElementById('previewModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Add new modal
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // Show modal
+    const pmEl = document.getElementById('previewModal');
+    const modal = bs ? new bs.Modal(pmEl) : null;
+    if (modal) { modal.show(); }
+};
+
+function replaceTagPreview(tag, email) {
+    const username = email.split('@')[0];
+    const domain = email.split('@')[1];
+    const isp = domain.split('.')[0];
+    const now = new Date();
+    
+    const replacements = {
+        '{email}': email,
+        '{username}': username,
+        '{domain}': domain,
+        '{isp}': isp,
+        '{username@isp}': `${username}@${isp}.tld`,
+        '{username@domain}': email,
+        '{geo}': 'Sample City',
+        '{geo_name}': 'Sample City',
+        '{isp_name}': 'Sample ISP',
+        '{isp_provider}': 'Sample ISP',
+        '{date}': now.toISOString().split('T')[0],
+        '{date_dd_mm_yyyy}': now.toLocaleDateString('en-GB'),
+        '{date_mm_dd_yyyy}': now.toLocaleDateString('en-US'),
+        '{time}': now.toTimeString().split(' ')[0],
+        '{time_12h}': now.toLocaleTimeString(),
+        '{datetime}': now.toISOString().replace('T', ' ').split('.')[0],
+        '{year}': now.getFullYear().toString(),
+        '{month}': (now.getMonth() + 1).toString().padStart(2, '0'),
+        '{day}': now.getDate().toString().padStart(2, '0'),
+        '{hour}': now.getHours().toString().padStart(2, '0'),
+        '{minute}': now.getMinutes().toString().padStart(2, '0'),
+        '{second}': now.getSeconds().toString().padStart(2, '0'),
+        '{random_number}': '123456',
+        '{random_number_1_100}': '42',
+        '{random_letter}': 'A',
+        '{random_string_5}': 'AbC12',
+        '{random_string_10}': 'AbCdEfGhIj',
+        '{random_hex_8}': 'a1b2c3d4',
+        '{fixed_random_number}': '789012'
+    };
+    
+    return replacements[tag] || tag;
+}
+
+function updateLiveHtmlPreview() {
+    const contentEl = document.getElementById('content');
+    const previewFrame = document.getElementById('contentLivePreview');
+    if (!contentEl || !previewFrame) return;
+    const html = contentEl.value || '';
+    previewFrame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;padding:16px;margin:0;line-height:1.5;}img{max-width:100%;height:auto;}table{max-width:100%;}</style></head><body>' + html + '</body></html>';
+}
+
+// Test draft functionality
+window.testDraft = function() {
+    window.runTestDraft({
+        testUrl: '{{ url_for("test_campaign") }}',
+        smtpId: 'selectedSmtp',
+        buttonSelector: 'button[onclick="testDraft()"]'
+    });
+};
+
+// Show test results function
+function showTestResults(data) {
+    const resultsArea = document.getElementById('testResultsArea');
+    const resultsContent = document.getElementById('testResultsContent');
+    
+    // Show the results area
+    resultsArea.style.display = 'block';
+    try { if (typeof window.renderTestResultsConsole === 'function') { window.renderTestResultsConsole(data); } } catch(e) {}
+    
+    // Create timestamp
+    const timestamp = new Date().toLocaleString();
+    
+    // Create result entry
+    const safeMessage = escapeHtml(data.message || 'No message');
+    let resultHtml = `<div class="mb-3 p-3 border rounded shadow-sm ${data.success ? 'border-success bg-light' : 'border-danger bg-light'}">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <strong class="text-primary">
+                <i class="fas fa-clock"></i> Test Results - ${timestamp}
+            </strong>
+            <span class="badge ${data.success ? 'bg-success' : 'bg-danger'} fs-6">
+                <i class="fas fa-check-circle"></i> ${data.success_count || 0} Success / 
+                <i class="fas fa-times-circle"></i> ${data.failed_count || 0} Failed
+            </span>
+        </div>
+        <div class="alert ${data.success ? 'alert-success' : 'alert-warning'} mb-2">
+            <i class="fas fa-info-circle"></i> <strong>Status:</strong> ${safeMessage}
+        </div>`;
+    
+    // Add detailed results in a compact table
+    if (data.detailed_results) {
+        resultHtml += `<div class="mt-3">
+            <h6 class="text-secondary">
+                <i class="fas fa-list-ul"></i> Detailed Results:
+            </h6>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Recipient</th>
+                            <th>SMTP</th>
+                            <th>Status</th>
+                            <th>Message</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+        data.detailed_results.forEach(result => {
+            const statusBadge = result.success ? '<span class="badge bg-success">Success</span>' : '<span class="badge bg-danger">Failed</span>';
+            resultHtml += `<tr>
+                <td>${escapeHtml(result.email)}</td>
+                <td>${escapeHtml(result.smtp || '-')}</td>
+                <td>${statusBadge}</td>
+                <td>${escapeHtml(result.message)}</td>
+            </tr>`;
+        });
+        resultHtml += `</tbody></table></div></div>`;
+    }
+    
+    resultHtml += `</div>`;
+    
+    // Add to results content
+    resultsContent.innerHTML = resultHtml + resultsContent.innerHTML;
+    
+    // Scroll to top
+    resultsArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+window.showTestResults = showTestResults;
+
+// Clear test results function - Make it global
+window.clearTestResults = function() {
+    const resultsContent = document.getElementById('testResultsContent');
+    resultsContent.innerHTML = '';
+    document.getElementById('testResultsArea').style.display = 'none';
+};
+// Stop current test - Make it global
+window.stopCurrentTest = function() {
+    try {
+        if (window.currentTestController) {
+            window.currentTestController.abort();
+        }
+    } catch(e) {}
+};
+
+// Show alert function
+function showAlert(message, type) {
+    // Remove existing alerts
+    const existingAlerts = document.querySelectorAll('.alert-dismissible');
+    existingAlerts.forEach(alert => alert.remove());
+    
+    // Create new alert
+    const alertClass = type === 'success' ? 'alert-success' : 
+                      type === 'warning' ? 'alert-warning' : 'alert-danger';
+    const safeMessage = escapeHtml(message);
+    const alertHtml = `
+        <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+            ${safeMessage}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    // Insert at top of content - try multiple selectors
+    let content = document.querySelector('.container-fluid');
+    if (!content) {
+        content = document.querySelector('.container');
+    }
+    if (!content) {
+        content = document.querySelector('body');
+    }
+    
+    if (content) {
+        content.insertAdjacentHTML('afterbegin', alertHtml);
+    } else {
+        // Fallback: create alert in a simple way
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert ${alertClass} alert-dismissible fade show`;
+        alertDiv.innerHTML = `${safeMessage} <button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+        document.body.insertBefore(alertDiv, document.body.firstChild);
+    }
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(() => {
+        const alert = document.querySelector('.alert-dismissible');
+        if (alert) {
+            if (bs) { const bsAlert = new bs.Alert(alert); bsAlert.close(); }
+        }
+    }, 5000);
+}
+
+// Test monitor toggle logic
+const testToggle = document.getElementById('test_monitor_enabled');
+const testSettings = document.getElementById('test_monitor_settings');
+
+if (testToggle && testSettings) {
+    testToggle.addEventListener('change', function() {
+        testSettings.style.display = this.checked ? 'block' : 'none';
+    });
+}
+
+// Initialize email count on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateEmailCount();
+    // Recompute on relevant changes
+    ['emails_per_period','start_position','end_position','max_emails_to_send'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', updateSendRateSummary);
+    });
+    const timeSel = document.getElementById('time_period');
+    if (timeSel) timeSel.addEventListener('change', updateSendRateSummary);
+    const listSel = document.getElementById('email_list_id');
+    if (listSel) listSel.addEventListener('change', updateSendRateSummary);
+    updateSendRateSummary();
+
+    const contentEl = document.getElementById('content');
+    if (contentEl) {
+        contentEl.addEventListener('input', updateLiveHtmlPreview);
+    }
+    updateLiveHtmlPreview();
+});
+
+// --- Send Rate & ETA (Edit Campaign) ---
+function getSelectedListCount() {
+    const sel = document.getElementById('email_list_id');
+    if (!sel || !sel.value) return 0;
+    const opt = sel.selectedOptions[0];
+    const countAttr = opt ? opt.getAttribute('data-count') : null;
+    const count = countAttr ? parseInt(countAttr) : 0;
+    return isNaN(count) ? 0 : count;
+}
+
+function computePlannedTotal(listCount) {
+    const startVal = parseInt(document.getElementById('start_position')?.value || '');
+    const endVal = parseInt(document.getElementById('end_position')?.value || '');
+    const maxVal = parseInt(document.getElementById('max_emails_to_send')?.value || '');
+
+    const hasRange = !isNaN(startVal) && !isNaN(endVal) && startVal > 0 && endVal > 0;
+    if (hasRange) {
+        const startClamped = Math.max(1, startVal);
+        const endClamped = Math.min(listCount, endVal);
+        if (endClamped < startClamped) return 0;
+        return endClamped - startClamped + 1;
+    }
+    if (!isNaN(maxVal) && maxVal > 0) {
+        return Math.min(listCount, maxVal);
+    }
+    return listCount;
+}
+
+function formatDuration(seconds) {
+    if (!isFinite(seconds) || seconds <= 0) return 'â€”';
+    const units = [
+        ['day', 86400],
+        ['hour', 3600],
+        ['minute', 60],
+        ['second', 1]
+    ];
+    const parts = [];
+    for (const [name, size] of units) {
+        const val = Math.floor(seconds / size);
+        if (val > 0) {
+            parts.push(`${val} ${name}${val !== 1 ? 's' : ''}`);
+            seconds -= val * size;
+        }
+        if (parts.length >= 2) break;
+    }
+    return parts.length ? parts.join(' ') : '0 seconds';
+}
+
+function updateSendRateSummary() {
+    const emailsPerPeriod = parseInt(document.getElementById('emails_per_period')?.value || '0');
+    const timePeriod = document.getElementById('time_period')?.value || 'minute';
+    const smtpCount = document.getElementById('selectedSmtp')?.options.length || 0;
+    const listCount = getSelectedListCount();
+    const plannedTotal = computePlannedTotal(listCount);
+
+    const perPeriod = (isNaN(emailsPerPeriod) ? 0 : emailsPerPeriod) * smtpCount;
+    const perPeriodEl = document.getElementById('perPeriodCount');
+    const etaEl = document.getElementById('etaText');
+    if (perPeriodEl) perPeriodEl.textContent = `${perPeriod}`;
+    const plannedEl = document.getElementById('plannedSelectionCount');
+    const listTotalEl = document.getElementById('listTotalCount');
+    if (plannedEl) plannedEl.textContent = `${plannedTotal}`;
+    if (listTotalEl) listTotalEl.textContent = `${listCount}`;
+
+    const secondsMap = { second: 1, minute: 60, hour: 3600 };
+    const secPerPeriod = secondsMap[timePeriod] || 60;
+
+    if (perPeriod > 0 && plannedTotal > 0) {
+        const periodsNeeded = Math.ceil(plannedTotal / perPeriod);
+        const totalSeconds = periodsNeeded * secPerPeriod;
+        if (etaEl) etaEl.textContent = `${periodsNeeded} period${periodsNeeded !== 1 ? 's' : ''} (~${formatDuration(totalSeconds)})`;
+    } else if (smtpCount === 0) {
+        if (etaEl) etaEl.textContent = 'Add SMTPs to compute rate';
+    } else if (listCount === 0) {
+        if (etaEl) etaEl.textContent = 'Select an email list';
+    } else {
+        if (etaEl) etaEl.textContent = 'Set emails per period';
+    }
+}
+</script>
+{% endblock %}

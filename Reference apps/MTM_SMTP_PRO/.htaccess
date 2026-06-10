@@ -1,0 +1,12 @@
+RewriteEngine On
+
+# Redirect all requests to Laravel development server
+RewriteCond %{HTTP_HOST} ^localhost$ [OR]
+RewriteCond %{HTTP_HOST} ^127\.0\.0\.1$ [OR]
+RewriteCond %{HTTP_HOST} ^192\.168\.\d+\.\d+$
+RewriteCond %{SERVER_PORT} 80
+RewriteRule ^(.*)$ http://127.0.0.1:8000/$1 [R=302,L]
+
+# If accessing through port 80, redirect to port 8000
+RewriteCond %{SERVER_PORT} 80
+RewriteRule ^(.*)$ http://127.0.0.1:8000/$1 [R=302,L] 

@@ -1,0 +1,325 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Email Lists - Email Campaign Manager{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-list"></i> Email Lists
+        </h1>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-upload"></i> Upload New Email List
+                </h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('upload_emails') }}" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label for="list_name" class="form-label">List Name</label>
+                        <input type="text" class="form-control" id="list_name" name="list_name" required>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="geo_id" class="form-label">Geo Location (Optional)</label>
+                                <select class="form-select" id="geo_id" name="geo_id">
+                                    <option value="">No geo location</option>
+                                    {% for geo in geo_locations %}
+                                    <option value="{{ geo[0] }}">{{ geo[1] }} {% if geo[2] %}({{ geo[2] }}){% endif %}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="isp_id" class="form-label">ISP Provider (Optional)</label>
+                                <select class="form-select" id="isp_id" name="isp_id">
+                                    <option value="">No ISP restriction</option>
+                                    {% for isp in isp_providers %}
+                                    <option value="{{ isp[0] }}">{{ isp[1] }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text">Restrict domains when adding emails</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="file" class="form-label">Email File</label>
+                        <input type="file" class="form-control" id="file" name="file" accept=".txt,.csv" required>
+                        <div class="form-text">Upload .txt or .csv file with one email per line</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-upload"></i> Upload List
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle"></i> File Format
+                </h5>
+            </div>
+            <div class="card-body">
+                <p>Your email file should contain one email address per line:</p>
+                <pre class="bg-light p-3">user1@example.com
+user2@example.com
+user3@example.com</pre>
+                <p class="text-muted mt-3">
+                    <i class="fas fa-check-circle text-success"></i> Supported formats: .txt, .csv<br>
+                    <i class="fas fa-check-circle text-success"></i> One email per line<br>
+                    <i class="fas fa-check-circle text-success"></i> UTF-8 encoding recommended
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list"></i> Existing Email Lists
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if lists %}
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <button class="btn btn-outline-secondary btn-sm" onclick="selectAllLists()">
+                                <i class="fas fa-check-square"></i> Select All
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" onclick="deselectAllLists()">
+                                <i class="fas fa-square"></i> Deselect All
+                            </button>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <button class="btn btn-danger btn-sm" onclick="deleteSelectedLists()" id="deleteSelectedListsBtn" disabled>
+                                <i class="fas fa-trash"></i> Delete Selected (<span id="selectedListsCount">0</span>)
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <input type="checkbox" id="selectAllListsCheckbox" onchange="toggleSelectAllLists()">
+                                    </th>
+                                    <th>List Name</th>
+                                    <th>Filename</th>
+                                    <th>Total Emails</th>
+                                    <th>Geo Location</th>
+                                    <th>ISP Provider</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for list in lists %}
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" class="list-checkbox" value="{{ list[0] }}" onchange="updateSelectedListsCount()">
+                                    </td>
+                                    <td>{{ list[1] }}</td>
+                                    <td>{{ list[2] }}</td>
+                                    <td>
+                                        <span class="badge bg-primary">{{ list[3] }}</span>
+                                    </td>
+                                    <td>
+                                        {% if list[7] %}
+                                            <span class="badge bg-info">{{ list[7] }}</span>
+                                        {% else %}
+                                            <span class="text-muted">None</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if list[8] %}
+                                            <span class="badge bg-success">{{ list[8] }}</span>
+                                        {% else %}
+                                            <span class="text-muted">None</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ list[4] }}</td>
+                                    <td>
+                                        <a href="{{ url_for('view_emails', list_id=list[0]) }}" class="btn btn-sm btn-outline-info">
+                                            <i class="fas fa-eye"></i> View
+                                        </a>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteEmailList({{ list[0] }}, {{ list[1]|tojson }})">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if page and per_page and total_lists %}
+                    <nav aria-label="Page navigation">
+                      <ul class="pagination justify-content-center mt-3">
+                        {% for p in range(1, ((total_lists-1)//per_page)+2) %}
+                        <li class="page-item {% if p==page %}active{% endif %}">
+                          <a class="page-link" href="{{ url_for('email_lists', page=p, per_page=per_page) }}">{{ p }}</a>
+                        </li>
+                        {% endfor %}
+                      </ul>
+                    </nav>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No email lists uploaded yet.</p>
+                        <p class="text-muted">Upload your first email list using the form above.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Email List Details Modal -->
+<div class="modal fade" id="emailListModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Email List Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="emailListContent">
+                    <!-- Content will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CSRF_TOKEN = {{ csrf_token()|tojson }};
+
+function postAction(url, fields) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = url;
+    const csrf = document.createElement('input');
+    csrf.type = 'hidden';
+    csrf.name = 'csrf_token';
+    csrf.value = CSRF_TOKEN;
+    form.appendChild(csrf);
+    if (fields) {
+        Object.keys(fields).forEach(key => {
+            const val = fields[key];
+            if (Array.isArray(val)) {
+                val.forEach(v => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = key;
+                    input.value = String(v);
+                    form.appendChild(input);
+                });
+            } else {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = String(val);
+                form.appendChild(input);
+            }
+        });
+    }
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function deleteEmailList(listId, listName) {
+    if (confirm(`Are you sure you want to delete email list "${listName}" and all its emails?`)) {
+        postAction(`/delete_email_list/${listId}`);
+    }
+}
+
+// Multi-select functionality for email lists
+function updateSelectedListsCount() {
+    const checkboxes = document.querySelectorAll('.list-checkbox:checked');
+    const count = checkboxes.length;
+    const deleteBtn = document.getElementById('deleteSelectedListsBtn');
+    const selectedCount = document.getElementById('selectedListsCount');
+    
+    selectedCount.textContent = count;
+    deleteBtn.disabled = count === 0;
+    
+    // Update select all checkbox state
+    const selectAllCheckbox = document.getElementById('selectAllListsCheckbox');
+    const allCheckboxes = document.querySelectorAll('.list-checkbox');
+    
+    if (count === 0) {
+        selectAllCheckbox.indeterminate = false;
+        selectAllCheckbox.checked = false;
+    } else if (count === allCheckboxes.length) {
+        selectAllCheckbox.indeterminate = false;
+        selectAllCheckbox.checked = true;
+    } else {
+        selectAllCheckbox.indeterminate = true;
+    }
+}
+
+function toggleSelectAllLists() {
+    const selectAllCheckbox = document.getElementById('selectAllListsCheckbox');
+    const checkboxes = document.querySelectorAll('.list-checkbox');
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAllCheckbox.checked;
+    });
+    
+    updateSelectedListsCount();
+}
+
+function selectAllLists() {
+    const checkboxes = document.querySelectorAll('.list-checkbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = true;
+    });
+    updateSelectedListsCount();
+}
+
+function deselectAllLists() {
+    const checkboxes = document.querySelectorAll('.list-checkbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    updateSelectedListsCount();
+}
+
+function deleteSelectedLists() {
+    const checkboxes = document.querySelectorAll('.list-checkbox:checked');
+    const selectedIds = Array.from(checkboxes).map(cb => cb.value);
+    
+    if (selectedIds.length === 0) {
+        alert('Please select at least one email list to delete.');
+        return;
+    }
+    
+    if (confirm(`Are you sure you want to delete ${selectedIds.length} email list(s)? This action cannot be undone.`)) {
+        postAction('/delete_multiple_email_lists', { list_ids: selectedIds });
+    }
+}
+</script>
+{% endblock %}

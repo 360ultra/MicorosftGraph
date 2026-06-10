@@ -1,0 +1,133 @@
+﻿{% extends "base.html" %}
+
+{% block title %}ISP Providers - Email Campaign Manager{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-server"></i> ISP Providers</h2>
+                <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add ISP Provider Form -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-plus"></i> Add ISP Provider
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('add_isp') }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <label for="name" class="form-label">ISP Name</label>
+                            <input type="text" class="form-control" id="name" name="name" required placeholder="e.g., Gmail, Outlook, Yahoo">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="allowed_domains" class="form-label">Allowed Domains</label>
+                            <textarea class="form-control" id="allowed_domains" name="allowed_domains" rows="4" 
+                                      placeholder="Enter allowed domains (comma separated):&#10;gmail.com, googlemail.com&#10;&#10;Leave empty to allow all domains"></textarea>
+                            <div class="form-text">
+                                <strong>Format:</strong> Enter one domain per line or comma separated<br>
+                                <strong>Example:</strong> gmail.com, googlemail.com, outlook.com, hotmail.com<br>
+                                <strong>Empty:</strong> Leave empty to allow all domains for this ISP
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save"></i> Add ISP Provider
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ISP Providers List -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-list"></i> ISP Providers
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if providers %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Allowed Domains</th>
+                                        <th>Created</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for provider in providers %}
+                                    <tr>
+                                        <td>{{ provider[1] }}</td>
+                                        <td>
+                                            {% if provider[2] %}
+                                                <small class="text-muted">{{ provider[2] }}</small>
+                                            {% else %}
+                                                <span class="badge bg-info">All domains allowed</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ provider[3] }}</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-danger" onclick="deleteISP({{ provider[0] }}, {{ provider[1]|tojson }})">
+                                                <i class="fas fa-trash"></i> Delete
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-server fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No ISP providers created yet.</p>
+                            <p class="text-muted">Create your first ISP provider using the form above.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const CSRF_TOKEN = {{ csrf_token()|tojson }};
+
+function postAction(url) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = url;
+    const csrf = document.createElement('input');
+    csrf.type = 'hidden';
+    csrf.name = 'csrf_token';
+    csrf.value = CSRF_TOKEN;
+    form.appendChild(csrf);
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function deleteISP(ispId, ispName) {
+    if (confirm(`Are you sure you want to delete ISP provider "${ispName}"?`)) {
+        postAction(`/delete_isp/${ispId}`);
+    }
+}
+</script>
+{% endblock %}
